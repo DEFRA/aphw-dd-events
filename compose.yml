@@ -39,7 +39,7 @@ services:
 
   ################################################################################
 
-  cdp-node-backend-template:
+  aphw-dd-events:
     build:
       context: .
       target: development
