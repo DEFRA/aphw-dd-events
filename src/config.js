@@ -89,6 +89,38 @@ export const config = convict({
       default: 'aphw-dd-events',
       env: 'MONGO_DATABASE'
     },
+    collections: {
+      events: {
+        doc: 'Collection for audit events',
+        format: String,
+        default: 'events',
+        env: 'MONGO_COLLECTION_EVENTS'
+      },
+      externalEvents: {
+        doc: 'Collection for external (police) view events',
+        format: String,
+        default: 'externalevents',
+        env: 'MONGO_COLLECTION_EXTERNAL_EVENTS'
+      },
+      comments: {
+        doc: 'Collection for comment events',
+        format: String,
+        default: 'comments',
+        env: 'MONGO_COLLECTION_COMMENTS'
+      },
+      warnings: {
+        doc: 'Collection for warning events',
+        format: String,
+        default: 'warnings',
+        env: 'MONGO_COLLECTION_WARNINGS'
+      },
+      pseudonyms: {
+        doc: 'Collection for user pseudonyms',
+        format: String,
+        default: 'pseudonyms',
+        env: 'MONGO_COLLECTION_PSEUDONYMS'
+      }
+    },
     mongoOptions: {
       retryWrites: {
         doc: 'Enable Mongo write retries, overrides mongo URI when set.',
@@ -110,6 +142,122 @@ export const config = convict({
         nullable: true,
         env: 'MONGO_READ_PREFERENCE'
       }
+    }
+  },
+  aws: {
+    region: {
+      doc: 'AWS region',
+      format: String,
+      default: 'eu-west-2',
+      env: 'AWS_REGION'
+    },
+    sqsEndpoint: {
+      doc: 'SQS endpoint. Provided by CDP; override only for local development (floci)',
+      format: String,
+      nullable: true,
+      default: null,
+      env: 'SQS_ENDPOINT'
+    },
+    snsEndpoint: {
+      doc: 'SNS endpoint. Provided by CDP; override only for local development (floci)',
+      format: String,
+      nullable: true,
+      default: null,
+      env: 'SNS_ENDPOINT'
+    },
+    account: {
+      doc: 'AWS account id of the environment, provided by CDP. Used to validate the caller role ARN',
+      format: String,
+      nullable: true,
+      default: null,
+      env: 'AWS_ACCOUNT'
+    }
+  },
+  messaging: {
+    eventsQueueUrl: {
+      doc: 'SQS queue URL subscribed to the events SNS topic',
+      format: String,
+      nullable: true,
+      default: null,
+      env: 'EVENTS_QUEUE_URL'
+    },
+    eventsDeadLetterQueueUrl: {
+      doc: 'SQS dead letter queue URL for the events queue',
+      format: String,
+      nullable: true,
+      default: null,
+      env: 'EVENTS_DEAD_LETTER_QUEUE_URL'
+    },
+    alertTopicArn: {
+      doc: 'SNS topic ARN that alerts are published to',
+      format: String,
+      nullable: true,
+      default: null,
+      env: 'ALERT_TOPIC_ARN'
+    },
+    waitTimeSeconds: {
+      doc: 'SQS long polling wait time in seconds',
+      format: 'nat',
+      default: 20,
+      env: 'EVENTS_QUEUE_WAIT_TIME_SECONDS'
+    },
+    visibilityTimeout: {
+      doc: 'SQS visibility timeout in seconds, must exceed the longest handler',
+      format: 'nat',
+      default: 60,
+      env: 'EVENTS_QUEUE_VISIBILITY_TIMEOUT'
+    },
+    pollingCompleteWaitTimeMs: {
+      doc: 'Time to wait for in-flight handlers on shutdown',
+      format: 'nat',
+      default: 5000,
+      env: 'EVENTS_QUEUE_POLLING_COMPLETE_WAIT_MS'
+    },
+    isEnabled: {
+      doc: 'Consume the events queue',
+      format: Boolean,
+      default: !isTest,
+      env: 'MESSAGING_ENABLED'
+    }
+  },
+  serviceAuth: {
+    enabled: {
+      doc: 'Enable service-to-service JWT authentication. Can only be disabled when cdpEnvironment is local',
+      format: Boolean,
+      default: true,
+      env: 'SERVICE_AUTH_ENABLED'
+    },
+    jwksUri: {
+      doc: 'JWKS endpoint for verifying service JWTs (CDP_JWT_JWKS_URI)',
+      format: String,
+      nullable: true,
+      default: null,
+      env: 'CDP_JWT_JWKS_URI'
+    },
+    issuer: {
+      doc: 'Expected JWT issuer (CDP_JWT_ISSUER)',
+      format: String,
+      nullable: true,
+      default: null,
+      env: 'CDP_JWT_ISSUER'
+    },
+    audience: {
+      doc: 'Expected JWT audience, the name of this service',
+      format: String,
+      default: 'aphw-dd-events',
+      env: 'SERVICE_AUTH_AUDIENCE'
+    },
+    portalService: {
+      doc: 'Name of the portal service, granted all scopes',
+      format: String,
+      default: 'aphw-dd-portal',
+      env: 'SERVICE_AUTH_PORTAL_SERVICE'
+    },
+    enforcementService: {
+      doc: 'Name of the enforcement service, granted the enforcement scope only',
+      format: String,
+      default: 'aphw-dd-enforcement',
+      env: 'SERVICE_AUTH_ENFORCEMENT_SERVICE'
     }
   },
   httpProxy: {

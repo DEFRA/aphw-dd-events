@@ -6,6 +6,8 @@ import { config } from '#/config.js'
 import { router } from '#/plugins/router.js'
 import { requestLogger } from '#/plugins/request-logger.js'
 import { mongoDb } from '#/plugins/mongodb.js'
+import { serviceAuth } from '#/plugins/service-auth.js'
+import { messaging } from '#/messaging/index.js'
 import { failAction } from '#/common/helpers/fail-action.js'
 import { pulse } from '#/plugins/pulse.js'
 import { requestTracing } from '#/plugins/request-tracing.js'
@@ -55,7 +57,9 @@ export async function createServer() {
       plugin: mongoDb,
       options: config.get('mongo')
     },
-    router
+    serviceAuth,
+    router,
+    messaging
   ])
 
   return server

@@ -1,0 +1,5 @@
+export const EVENT = 'event'
+export const EXTERNAL_EVENT = 'event.external'
+export const COMMENT_EVENT = 'comment'
+export const WARNING_EVENT = 'warning'
+export const PERMANENT_DELETE_EVENT = 'event.delete.permanent'

@@ -1,6 +1,65 @@
 # aphw-dd-events
 
-Core delivery platform Node.js Backend Template.
+Microservice to consume event updates from Dangerous Dogs Index and persist in event store.
+
+```mermaid
+flowchart LR
+aphw-dd-events(CDP - aphw-dd-events)
+topic-events[AWS SNS Topic - aphw_dd_events]
+queue-events[AWS SQS Queue - aphw_dd_events]
+topic-alert[AWS SNS Topic - aphw_dd_index_alert]
+storage-events[MongoDB - events]
+storage-comments[MongoDB - comments]
+storage-warnings[MongoDB - warnings]
+topic-events ==> queue-events
+queue-events ==> aphw-dd-events
+aphw-dd-events ==> storage-events
+aphw-dd-events ==> storage-comments
+aphw-dd-events ==> storage-warnings
+aphw-dd-events ==> topic-alert
+```
+
+## Configuration
+
+### AWS SQS / SNS
+
+This service consumes events from an SQS queue subscribed to an SNS topic, and publishes alerts to an SNS topic. The
+queue, topic and subscription are requested through the CDP Portal. CDP provisions the `-deadletter` queue
+automatically.
+
+| Name | Description |
+| ---| --- |
+| `EVENTS_QUEUE_URL` | SQS queue URL for events, e.g. `https://sqs.eu-west-2.amazonaws.com/<account>/aphw_dd_events` |
+| `EVENTS_DEAD_LETTER_QUEUE_URL` | SQS dead letter queue URL for events |
+| `ALERT_TOPIC_ARN` | SNS topic ARN for alerts |
+| `SQS_ENDPOINT`, `SNS_ENDPOINT` | Provided by CDP. Overridden locally to point at Floci |
+| `AWS_REGION`, `AWS_ACCOUNT` | Provided by CDP |
+
+### Service authentication
+
+Calls to the API are authenticated with CDP service-to-service JWTs.
+
+| Name | Description |
+| ---| --- |
+| `SERVICE_AUTH_ENABLED` | Enable JWT verification. Can only be `false` when `CDP_ENVIRONMENT=local` |
+| `SERVICE_AUTH_AUDIENCE` | Expected token audience |
+| `SERVICE_AUTH_PORTAL_SERVICE` | CDP service name of the portal, granted all scopes |
+| `SERVICE_AUTH_ENFORCEMENT_SERVICE` | CDP service name of enforcement, granted `Dog.Index.Enforcement` only |
+| `CDP_JWT_JWKS_URI`, `CDP_JWT_ISSUER` | Provided by CDP |
+
+### Message schemas
+
+All message schemas are fully documented in an [AsyncAPI specification](docs/asyncapi.yaml).
+
+## How to get an output
+
+The output of this service is an entry or entries added to the MongoDB collections following receipt of a valid event
+from the SQS queue.
+
+Use the [AsyncAPI specification](docs/asyncapi.yaml) to obtain a test input and publish it to the SNS topic,
+`aphw_dd_events`. Invalid events are sent to the dead letter queue.
+
+Events can be viewed via the API (`GET /events`) or by querying the MongoDB collections directly.
 
 - [Requirements](#requirements)
   - [Node.js](#nodejs)
@@ -30,7 +89,7 @@ Core delivery platform Node.js Backend Template.
 
 ### Node.js
 
-Please install [Node.js](http://nodejs.org/) `>= v24` and [npm](https://nodejs.org/) `>= v11`. You will find it
+Please install [Node.js](http://nodejs.org/) `>= v26` and [npm](https://nodejs.org/) `>= v11`. You will find it
 easier to use the Node Version Manager [nvm](https://github.com/creationix/nvm)
 
 To use the correct version of Node.js for this application, via nvm:
@@ -114,11 +173,14 @@ git config --global core.autocrlf false
 
 ## API endpoints
 
-| Endpoint             | Description                    |
-| :------------------- | :----------------------------- |
-| `GET: /health`       | Health                         |
-| `GET: /example    `  | Example API (remove as needed) |
-| `GET: /example/<id>` | Example API (remove as needed) |
+| Endpoint                     | Description          |
+| :--------------------------- | :------------------- |
+| `GET: /health`               | Health               |
+| `GET: /events`               | Get events           |
+| `GET: /external-events`      | Get external events  |
+| `GET: /users`                | Get pseudonym users  |
+| `POST: /users`               | Create a user        |
+| `DELETE: /users/<username>`  | Delete a user        |
 
 ## Development helpers
 
@@ -196,7 +258,6 @@ docker run -e PORT=3001 -p 3001:3001 aphw-dd-events
 A local environment with:
 
 - Floci for AWS services (S3, SQS, SNS etc)
-- Redis
 - MongoDB
 - This service.
 - A commented out frontend example.

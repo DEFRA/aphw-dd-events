@@ -5,6 +5,10 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     clearMocks: true,
+    env: {
+      CDP_ENVIRONMENT: 'local',
+      SERVICE_AUTH_ENABLED: 'false'
+    },
     fileParallelism: false,
     coverage: {
       provider: 'v8',
